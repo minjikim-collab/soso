@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>즉흥 삼각형 화면 전환 v2</title>
+<style>
+body {
+  margin:0;
+  height:100vh;
+  background:#111;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  overflow:hidden;
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+
+#canvasContainer {
+  position:relative;
+  width:90vw;
+  height:90vh;
+  background:#222;
+  border-radius:10px;
+  overflow:hidden;
+  transition: background .3s ease;
+}
+
+.triangle {
+  position:absolute;
+  width:0;
+  height:0;
+  pointer-events:none;
+  opacity:0.8;
+  transition: all 0.3s ease;
+}
+</style>
+</head>
+<body>
+<div id="canvasContainer"></div>
+
+<script>
+const container = document.getElementById("canvasContainer");
+let triangles = [];
+const NUM_TRIANGLES = 40; // 삼각형 수
+const colors = ["#ff4d6d","#ff7f50","#ffd700","#7fffd4","#00bfff"];
+
+// ==============================
+// 삼각형 생성
+// ==============================
+function createTriangles() {
+  triangles.forEach(t => container.removeChild(t.el));
+  triangles = [];
+
+  for(let i=0;i<NUM_TRIANGLES;i++){
+    const t = document.createElement("div");
+    t.className = "triangle";
+
+    // 랜덤 크기 (10 ~ 80px, 화면 밖까지 나가도록)
+    const size = Math.random()*70 + 10;
+    t.style.borderLeft = size/2 + "px solid transparent";
+    t.style.borderRight = size/2 + "px solid transparent";
+    t.style.borderBottom = size + "px solid " + colors[Math.floor(Math.random()*colors.length)];
+
+    // 초기 위치: 화면 밖에서도 등장 가능 (-size ~ container width)
+    t.style.left = (Math.random()*(container.clientWidth + size*2) - size) + "px";
+    t.style.top  = (Math.random()*(container.clientHeight + size*2) - size) + "px";
+
+    container.appendChild(t);
+
+    // 속도: -4 ~ 4 (기존보다 빠르게)
+    triangles.push({el:t, size, vx:(Math.random()*8-4), vy:(Math.random()*8-4)});
+  }
+}
+
+// ==============================
+// 애니메이션
+// ==============================
+function animate(){
+  for(const tri of triangles){
+    let x = parseFloat(tri.el.style.left);
+    let y = parseFloat(tri.el.style.top);
+
+    x += tri.vx;
+    y += tri.vy;
+
+    // 벽에 부딪히면 반사 (화면 밖으로도 어느 정도 이동)
+    if(x < -tri.size || x > container.clientWidth){
+      tri.vx *= -1;
+    }
+    if(y < -tri.size || y > container.clientHeight){
+      tri.vy *= -1;
+    }
+
+    // 즉흥 속도 변화 (랜덤)
+    if(Math.random() < 0.03){
+      tri.vx = Math.random()*8-4;
+      tri.vy = Math.random()*8-4;
+    }
+
+    tri.el.style.left = x + "px";
+    tri.el.style.top  = y + "px";
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// ==============================
+// 화면 전환 (배경 + 삼각형 새로 생성)
+// ==============================
+function changeScreen(){
+  const bgColors = ["#222","#333","#111","#444","#1a1a1a"];
+  container.style.background = bgColors[Math.floor(Math.random()*bgColors.length)];
+  createTriangles();
+}
+
+// 초기 실행
+changeScreen();
+animate();
+
+// 화면 전환 주기 (3초마다) → 이전보다 더 빠르게
+setInterval(changeScreen, 3000);
+</script>
+</body>
+</html>
